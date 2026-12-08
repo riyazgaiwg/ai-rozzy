@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Rizzy admin</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#fff;color:#14171f;max-width:760px;margin:30px auto;padding:0 16px}
+input,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #d9dee7}button{background:#14171f;color:#fff;cursor:pointer;border:0}
+table{width:100%;border-collapse:collapse;margin-top:16px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e3e7ee}.r{color:#c0392b}.a{color:#12a889}</style></head>
+<body><h2>Paid users</h2><p>Compare each UTR with your UPI app. Revoke any you cannot find there.</p>
+<input id="k" type="password" placeholder="Admin key"> <button id="go">Load</button><div id="msg"></div><table id="t"></table>
+<script>
+const $=s=>document.querySelector(s);
+async function load(){
+  const r=await fetch('/api/admin',{headers:{'x-admin-key':$('#k').value}});const d=await r.json();
+  if(!r.ok){$('#msg').textContent=d.message||'Error';$('#t').innerHTML='';return}
+  $('#msg').textContent=d.rows.length+' payments';
+  $('#t').innerHTML='<tr><th>UTR</th><th>Paid on</th><th>Valid until</th><th>Status</th><th></th></tr>'+d.rows.map(x=>`<tr><td>${x.utr}</td><td>${new Date(x.at).toLocaleString('en-IN')}</td><td>${new Date(x.exp).toLocaleDateString('en-IN')}</td><td class="${x.status==='active'?'a':'r'}">${x.status}</td><td><button data-u="${x.utr}" data-a="${x.status==='active'?'revoke':'restore'}">${x.status==='active'?'Revoke':'Restore'}</button></td></tr>`).join('');
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{await fetch('/api/admin',{method:'POST',headers:{'x-admin-key':$('#k').value,'Content-Type':'application/json'},body:JSON.stringify({utr:b.dataset.u,action:b.dataset.a})});load()});
+}
+$('#go').onclick=load;
+</script></body></html>
